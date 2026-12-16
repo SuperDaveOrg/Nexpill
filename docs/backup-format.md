@@ -11,7 +11,7 @@ in one step: a file with a problem anywhere is refused whole.
 
 ## Versioning
 
-`nexpillBackup` is the format version, currently **8**. Adding an optional
+`nexpillBackup` is the format version, currently **9**. Adding an optional
 field doesn't change it. Changing what a field means, or adding a required
 one, needs a new version, a section here, and a reader that still accepts the
 old versions. Nexpill refuses a file whose version it doesn't know.
@@ -32,6 +32,7 @@ older app refuses the file instead of half-restoring it.
 | 6 | Adds the medication's optional `refills`. Without the version change, an older Nexpill would drop them and restore less supply than there is. A version 5 file is read as version 6 with no refills. |
 | 7 | Adds the dose's optional `countsFor`. Without the version change, an older Nexpill would drop it and count a late dose for the wrong time, skipping the reminder after it. A version 6 file is read as version 7 with no dose saying which time it was for. |
 | 8 | Adds the `taperByDoses` schedule type, a taper whose steps are numbers of doses. Without the version change, an older Nexpill would refuse the file as having an unknown schedule type, rather than saying it needs updating. A version 7 file is read as version 8 unchanged. |
+| 9 | Adds `fixedTimes`' optional `minimumGapMinutes`. Without the version change, an older Nexpill would drop it and remind at a set time that comes too soon after a late dose. A version 8 file is read as version 9 with no minimum gaps. |
 
 ## Example
 
@@ -120,7 +121,7 @@ the whole file; Nexpill writes random UUIDs.
 | `type` | Fields | Meaning |
 |---|---|---|
 | `interval` | `everyMinutes` | Due that long after the last dose. |
-| `fixedTimes` | `times`: array of `"HH:mm"` | Due at those times on the phone's clock every day. |
+| `fixedTimes` | `times`: array of `"HH:mm"`; `minimumGapMinutes`, optional | Due at those times on the phone's clock every day. With `minimumGapMinutes`, never sooner than that long after the last dose given: a time that comes round sooner is moved later to keep the gap. A skip has no gap to keep. Absent, the times never move. |
 | `asNeeded` | `minimumMinutes` | Can be given once that long has passed since the last dose; never due or overdue. |
 | `taper` | `steps`: array of `{from, until?, everyMinutes}` | An interval that changes by date. `from` and `until` are `YYYY-MM-DD` calendar days; a step applies from local midnight on `from` until local midnight on `until` (so not on `until` itself). The last step may be open-ended. After a dose, the next is due by the step it falls in: see below. |
 | `taperByDoses` | `steps`: array of `{doses?, everyMinutes}`; `dosesBefore`, optional | An interval that changes after a number of doses, with no dates. See below. |

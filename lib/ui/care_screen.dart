@@ -422,10 +422,11 @@ class _CareScreenState extends State<CareScreen> with WidgetsBindingObserver {
                 forSelf: patient.isSelf,
                 lastGivenBy: latestDose(m.id, care.doses)?.givenBy,
                 onGive: () => _give(patient, m),
-                // The dose due now, or the next one before it's due.
+                // The dose due now, or the next one before it's due; a set
+                // time moved later to keep a gap is skipped as that time.
                 onSkip: m.schedule is PrnSchedule
                     ? null
-                    : () => _skip(m, status.schedule.nextEligibleAt),
+                    : () => _skip(m, status.schedule.scheduledAt),
                 onAction: (a) => _action(patient, m, a),
               ),
               const SizedBox(height: 12),

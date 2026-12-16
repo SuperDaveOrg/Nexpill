@@ -167,7 +167,9 @@ MedicationSchedule _decodeSchedule(_Reader s) {
             ClockTime.tryParse(t)!
           else
             throw BackupFormatException(strings.backupBadTime(s.where, '$t')),
-      ]),
+      ], minimumGapMinutes: s.value<Object?>('minimumGapMinutes') == null
+          ? null
+          : s.minutes('minimumGapMinutes')),
     'taper' => TaperSchedule([
         for (final step in s.nonEmpty(s.list('steps'), 'steps'))
           TaperRule(

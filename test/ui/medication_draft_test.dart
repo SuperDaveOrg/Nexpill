@@ -21,6 +21,22 @@ void main() {
     expect(m.inventoryEnabled, isFalse);
   });
 
+  test('set times keep no gap unless chosen, and keep it once saved', () {
+    final d = named()..setKind(ScheduleKind.fixedTimes);
+    expect(d.keepGap, isFalse);
+    expect((d.build(() => 'x').schedule as FixedTimesSchedule).minimumGapMinutes,
+        isNull);
+    d
+      ..keepGap = true
+      ..gapMinutes = 0;
+    expect(d.validate().keys, ['schedule']);
+    d.gapMinutes = 240;
+    final m = d.build(() => 'x');
+    expect((m.schedule as FixedTimesSchedule).minimumGapMinutes, 240);
+    final again = MedicationDraft.of(m);
+    expect((again.keepGap, again.gapMinutes), (true, 240));
+  });
+
   test('switching to as needed turns reminders off, unless they were touched', () {
     final d = named()..setKind(ScheduleKind.prn);
     expect(d.remindersOn, isFalse);

@@ -191,8 +191,14 @@ String listText(List<String> items) => switch (items.length) {
 String scheduleText(MedicationSchedule schedule) => switch (schedule) {
       IntervalSchedule(:final intervalMinutes) =>
         strings.scheduleEvery(durationText(intervalMinutes)),
-      FixedTimesSchedule(:final times) => strings.scheduleAt(
-          listText([for (final t in [...times]..sort()) clockTimeText(t)])),
+      FixedTimesSchedule(:final times, :final minimumGapMinutes) =>
+        minimumGapMinutes == null
+            ? strings.scheduleAt(listText(
+                [for (final t in [...times]..sort()) clockTimeText(t)]))
+            : strings.scheduleAtWithGap(
+                listText(
+                    [for (final t in [...times]..sort()) clockTimeText(t)]),
+                durationText(minimumGapMinutes)),
       PrnSchedule(:final minimumIntervalMinutes) =>
         strings.scheduleAsNeeded(durationText(minimumIntervalMinutes)),
       TaperSchedule(:final rules) => rules.isEmpty
@@ -414,6 +420,16 @@ String? courseShortText(Medication m, Iterable<DoseEvent> doses) =>
       (strings.statusFinished, finishedText(medication, self: self)),
   };
 }
+
+/// Why the next dose isn't at its set time, when that time was moved later
+/// to keep a minimum gap since the last dose: "Moved from 13:00 to keep 4
+/// hours since the last dose". Null when nothing moved.
+String? movedText(MedicationStatus status, Medication medication) =>
+    switch ((status.schedule.movedFrom, medication.schedule)) {
+      (final from?, FixedTimesSchedule(:final minimumGapMinutes?)) =>
+        strings.cardMovedFrom(clockText(from), durationText(minimumGapMinutes)),
+      _ => null,
+    };
 
 /// A person on their own, as a heading or in a list: their name, or "You"
 /// for the phone's owner when they haven't given one.

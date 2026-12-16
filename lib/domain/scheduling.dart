@@ -17,6 +17,7 @@ class ScheduleResult {
     required this.overdueByMinutes,
     required this.reminderAt,
     this.finished = false,
+    this.movedFrom,
   });
 
   /// The most recent dose that still counts, or null if none.
@@ -46,6 +47,17 @@ class ScheduleResult {
   /// that's been given or skipped: nothing more is due, so nothing is overdue and there's no reminder. [nextEligibleAt]
   /// is when it finished. See [finishesAt].
   final bool finished;
+
+  /// For set times kept a minimum gap apart: the set time [nextEligibleAt]
+  /// was moved later from, because the last dose was given too late to
+  /// keep the gap before it. Null when nothing moved, always so without a
+  /// minimum gap.
+  final DateTime? movedFrom;
+
+  /// When the next dose is due by its schedule: [nextEligibleAt], or the
+  /// set time it was moved from. It's the dose a skip or a reminder stands
+  /// for, so it's what they record.
+  DateTime get scheduledAt => movedFrom ?? nextEligibleAt;
 }
 
 /// Works out [medication]'s timing as of [now] from its dose history.
@@ -73,7 +85,8 @@ ScheduleResult calculateSchedule(
       finished: true,
     );
   }
-  final due = _dueAfterSkips(medication, doseEvents, latest, now);
+  final scheduled = _dueAfterSkips(medication, doseEvents, latest, now);
+  final due = _keepingGap(medication.schedule, latest, scheduled);
   final sinceDue = now.difference(due);
   final eligibleNow = !sinceDue.isNegative;
 
@@ -86,7 +99,22 @@ ScheduleResult calculateSchedule(
         ? null
         : floorMinutes(sinceDue),
     reminderAt: _reminderAt(due, medication.reminders),
+    movedFrom: due.isAtSameMomentAs(scheduled) ? null : scheduled,
   );
+}
+
+/// [scheduled], or for set times with a minimum gap, later if that's what
+/// keeps the gap after [latest], the last dose given. A skip has no gap to
+/// keep: nothing was taken.
+DateTime _keepingGap(
+    MedicationSchedule schedule, DoseEvent? latest, DateTime scheduled) {
+  if (schedule case FixedTimesSchedule(:final minimumGapMinutes?)
+      when latest != null) {
+    final earliest = latest.givenAt.add(Duration(minutes: minimumGapMinutes));
+    // On the phone's clock, like the set times it stands in for.
+    if (earliest.isAfter(scheduled)) return earliest.toLocal();
+  }
+  return scheduled;
 }
 
 /// When [medication] finishes by itself: at the end of its course's last
@@ -254,10 +282,23 @@ DateTime _slotAfter(List<ClockTime> times, DateTime at) =>
   if (schedule is! FixedTimesSchedule || schedule.times.isEmpty) return null;
   final s = calculateSchedule(medication, doseEvents, at);
   if (s.finished || !s.eligibleNow) return null;
+  // Halfway from when it's due, moved or not, but either way the dose is
+  // for the set time.
   final due = s.nextEligibleAt;
-  final next = _slotAfter(schedule.times, due);
+  final next = _slotAfter(schedule.times, s.scheduledAt);
   if (next.difference(at) > at.difference(due)) return null;
-  return (late: due, early: next);
+  return (late: s.scheduledAt, early: next);
+}
+
+/// The set time a dose of [medication] given at [at] counts for, when
+/// that time was moved later to keep a minimum gap and the dose is given
+/// once it's due: the time it was moved from. Without it, a dose given at
+/// the moved time could count for the nearer time after it. Null
+/// otherwise, as the dose's time then says which it was.
+DateTime? movedSetTime(
+    Medication medication, Iterable<DoseEvent> doseEvents, DateTime at) {
+  final s = calculateSchedule(medication, doseEvents, at);
+  return !s.finished && s.eligibleNow ? s.movedFrom : null;
 }
 
 /// The set time a dose of [medication] counts for when it's marked given at
@@ -266,10 +307,17 @@ DateTime _slotAfter(List<ClockTime> times, DateTime at) =>
 /// is never made up. Null for any schedule but set times.
 DateTime? reminderDoseCountsFor(Medication medication,
     Iterable<DoseEvent> doseEvents, DateTime remindedFor, DateTime now) {
-  if (medication.schedule is! FixedTimesSchedule) return null;
+  final schedule = medication.schedule;
+  if (schedule is! FixedTimesSchedule) return null;
+  // A reminder for a set time moved later to keep a gap is about the set
+  // time it was moved from: the last one at or before it.
+  final about =
+      schedule.minimumGapMinutes != null && schedule.times.isNotEmpty
+          ? _latestSlot(schedule.times, remindedFor)
+          : remindedFor;
   final s = calculateSchedule(medication, doseEvents, now);
-  final dueNow = !s.finished && s.eligibleNow ? s.nextEligibleAt : null;
-  return dueNow != null && dueNow.isAfter(remindedFor) ? dueNow : remindedFor;
+  final dueNow = !s.finished && s.eligibleNow ? s.scheduledAt : null;
+  return dueNow != null && dueNow.isAfter(about) ? dueNow : about;
 }
 
 /// The most recent slot at or before [now], looking back into yesterday

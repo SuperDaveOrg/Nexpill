@@ -90,9 +90,11 @@ class MedicationDraft {
       case IntervalSchedule(:final intervalMinutes):
         kind = ScheduleKind.interval;
         everyMinutes = intervalMinutes;
-      case FixedTimesSchedule(:final times):
+      case FixedTimesSchedule(:final times, :final minimumGapMinutes):
         kind = ScheduleKind.fixedTimes;
         this.times = [...times]..sort();
+        keepGap = minimumGapMinutes != null;
+        gapMinutes = minimumGapMinutes ?? gapMinutes;
       case PrnSchedule(:final minimumIntervalMinutes):
         kind = ScheduleKind.prn;
         prnMinutes = minimumIntervalMinutes;
@@ -132,6 +134,11 @@ class MedicationDraft {
   ScheduleKind kind = ScheduleKind.interval;
   int everyMinutes = 4 * 60;
   List<ClockTime> times = [const ClockTime(8, 0)];
+
+  /// Whether set times keep at least [gapMinutes] since the last dose,
+  /// moving later after a late one. Off unless chosen.
+  bool keepGap = false;
+  int gapMinutes = 4 * 60;
   int prnMinutes = 4 * 60;
   final List<TaperStepDraft> taperSteps;
 
@@ -207,6 +214,8 @@ class MedicationDraft {
         errors['schedule'] = strings.errorShortestGap;
       case ScheduleKind.fixedTimes when times.isEmpty:
         errors['schedule'] = strings.errorAddTime;
+      case ScheduleKind.fixedTimes when keepGap && gapMinutes < 1:
+        errors['schedule'] = strings.errorShortestGap;
       case ScheduleKind.taper:
         final e = _taperError();
         if (e != null) errors['schedule'] = e;
@@ -280,7 +289,9 @@ class MedicationDraft {
       defaultDoseText: dose.trim(),
       schedule: switch (kind) {
         ScheduleKind.interval => IntervalSchedule(everyMinutes),
-        ScheduleKind.fixedTimes => FixedTimesSchedule(times.toSet().toList()..sort()),
+        ScheduleKind.fixedTimes => FixedTimesSchedule(
+            times.toSet().toList()..sort(),
+            minimumGapMinutes: keepGap ? gapMinutes : null),
         ScheduleKind.prn => PrnSchedule(prnMinutes),
         ScheduleKind.taper when taperByDoses => DoseTaperSchedule(
             [

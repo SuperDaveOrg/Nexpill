@@ -76,6 +76,8 @@ class MedicationCard extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(detail, style: theme.textTheme.bodyMedium),
+        if (movedText(status, m) case final moved?)
+          Text(moved, style: theme.textTheme.bodySmall),
         if (last != null)
           Text(
             // Their own doses don't say who gave them.

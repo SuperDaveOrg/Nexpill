@@ -72,6 +72,22 @@ void main() {
     ]);
   });
 
+  test('set times kept apart move later, and each still counts for its time',
+      () {
+    // At 13:00, 12:00's dose moved there is nearer 14:00 than 12:00, so
+    // only saying which time it's for keeps 14:00 from being dropped.
+    final m = med(
+        'a',
+        const FixedTimesSchedule(
+            [ClockTime(8, 0), ClockTime(12, 0), ClockTime(14, 0)],
+            minimumGapMinutes: 5 * 60));
+    expect(read(forecast([m], [given('a', DateTime(2026, 6, 10, 8))])), [
+      '10/13:00 a',
+      '10/18:00 a',
+      '11/08:00 a',
+    ]);
+  });
+
   test('a late interval dose counts on from now', () {
     final m = med('a', const IntervalSchedule(8 * 60));
     expect(read(forecast([m], [given('a', DateTime(2026, 6, 9, 22))])), [
