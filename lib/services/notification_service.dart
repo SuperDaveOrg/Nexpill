@@ -367,7 +367,7 @@ class ReminderTag {
       if (m == null || m.schedule is PrnSchedule) continue;
       if (!ReminderTag(at, [id]).stillDue(care)) continue;
       final s = calculateSchedule(m, care.doses, now);
-      if (!s.finished) skips[id] = s.nextEligibleAt;
+      if (!s.finished) skips[id] = s.scheduledAt;
     }
     return skips;
   }

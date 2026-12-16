@@ -73,6 +73,18 @@
       }
     }
   },
+  "scheduleAtWithGap": "At {times}, at least {duration} apart",
+  "@scheduleAtWithGap": {
+    "description": "Schedule of a set-times medication that keeps a minimum gap since the last dose: {times} is a list of clock times, {duration} the gap, e.g. 'At 09:00 and 13:00, at least 4 hours apart'. Same gap wording as scheduleAsNeeded.",
+    "placeholders": {
+      "times": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
   "scheduleAsNeeded": "As needed, at least {duration} apart",
   "@scheduleAsNeeded": {
     "description": "Schedule of an as-needed medication: {duration} is the minimum gap between doses. Allowed when the gap has passed, never required.",
@@ -469,6 +481,18 @@
     "description": "Card headline: the next dose is due {when}; giving it now would be too early.",
     "placeholders": {
       "when": {
+        "type": "String"
+      }
+    }
+  },
+  "cardMovedFrom": "Moved from {time} to keep {duration} since the last dose",
+  "@cardMovedFrom": {
+    "description": "Card line under the next dose of a set-times medication when that set time was moved later because the last dose was late: {time} is the set time it was moved from, e.g. '13:00'; {duration} is the minimum gap, e.g. '4 hours'.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "duration": {
         "type": "String"
       }
     }
@@ -1810,6 +1834,14 @@
   "fixedTimesHint": "Every day, on this phone's clock.",
   "@fixedTimesHint": {
     "description": "Hint under the set times."
+  },
+  "keepGapSinceLastDose": "Keep at least this long since the last dose",
+  "@keepGapSinceLastDose": {
+    "description": "Switch under the set times in the medication editor. When on, a duration field follows for the minimum gap since the last dose: a set time that comes round sooner moves later."
+  },
+  "keepGapHint": "Only turn this on if the prescriber says doses need a minimum gap. A set time moves later when the dose before it was late.",
+  "@keepGapHint": {
+    "description": "Hint under keepGapSinceLastDose. The option is a dosing choice, so it's only for when whoever prescribed the medication says so."
   },
   "timeOfDose": "Time of dose",
   "@timeOfDose": {

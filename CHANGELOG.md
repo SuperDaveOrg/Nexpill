@@ -9,6 +9,16 @@ turns that section into the release's own when it's cut.
 
 ## [Unreleased]
 
+### Added
+- At set times, a medication can keep a minimum gap since the last dose.
+  Turn on "Keep at least this long since the last dose" under the times
+  and choose the gap. With 09:00 and 13:00 and a 4-hour gap, a morning
+  dose given at 09:40 moves the next one to 13:40, and the card says it
+  was moved from 13:00. A dose on time moves nothing. It's off unless
+  chosen, for each medication on its own: only turn it on if the
+  prescriber says doses need a minimum gap. Backups are now format
+  version 9; older backups still restore.
+
 ## [0.10.0] - 2026-11-23
 
 ### Added

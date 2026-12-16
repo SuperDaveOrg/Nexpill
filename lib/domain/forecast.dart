@@ -102,6 +102,7 @@ Iterable<ForecastDose> _projected(
       id: 'forecast-${history.length}',
       medicationId: m.id,
       givenAt: m.schedule is FixedTimesSchedule ? due : clock,
+      countsFor: s.movedFrom,
     ));
   }
 }

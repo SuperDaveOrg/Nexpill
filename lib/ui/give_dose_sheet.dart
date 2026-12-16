@@ -190,13 +190,14 @@ class _GiveDoseSheetState extends State<_GiveDoseSheet> {
       return;
     }
     // With no doubt the engine works it out, but a correction that leaves
-    // the time alone keeps what the original said.
+    // the time alone keeps what the original said, and a dose for a set
+    // time moved later to keep a gap says which time that was.
     final original = widget.correcting;
     final countsFor = doubt != null
         ? picked
         : original != null && original.givenAt.isAtSameMomentAs(at)
             ? original.countsFor
-            : null;
+            : movedSetTime(widget.medication, widget.doses, at);
     String? text(TextEditingController c) =>
         c.text.trim().isEmpty ? null : c.text.trim();
     final dose = text(_dose);

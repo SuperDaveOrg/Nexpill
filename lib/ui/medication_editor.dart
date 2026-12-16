@@ -236,6 +236,21 @@ class _MedicationEditorState extends State<MedicationEditor> {
                   ],
                 ),
                 _hint(theme, l.fixedTimesHint),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l.keepGapSinceLastDose),
+                  subtitle: Text(l.keepGapHint),
+                  value: _d.keepGap,
+                  onChanged: (v) => _update(() => _d.keepGap = v),
+                ),
+                if (_d.keepGap) ...[
+                  const SizedBox(height: 16),
+                  DurationField(
+                    minutes: _d.gapMinutes,
+                    onChanged: (v) => _update(() => _d.gapMinutes = v),
+                  ),
+                ],
               ],
             ScheduleKind.taper => _taper(theme),
             ScheduleKind.once => [

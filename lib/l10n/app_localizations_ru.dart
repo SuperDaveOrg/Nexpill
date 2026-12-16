@@ -64,6 +64,11 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String scheduleAtWithGap(String times, String duration) {
+    return 'В $times, не чаще раза в $duration';
+  }
+
+  @override
   String scheduleAsNeeded(String duration) {
     return 'По необходимости, не чаще раза в $duration';
   }
@@ -332,6 +337,11 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String cardNextDose(String when) {
     return 'Следующая доза $when';
+  }
+
+  @override
+  String cardMovedFrom(String time, String duration) {
+    return 'Перенесено с $time, чтобы после последней дозы прошло не меньше, чем $duration';
   }
 
   @override
@@ -1179,6 +1189,14 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get fixedTimesHint => 'Каждый день, по часам этого телефона.';
+
+  @override
+  String get keepGapSinceLastDose =>
+      'Соблюдать минимальный промежуток после последней дозы';
+
+  @override
+  String get keepGapHint =>
+      'Включайте, только если врач говорит, что между дозами нужен минимальный промежуток. Заданное время сдвигается позже, если предыдущая доза была с опозданием.';
 
   @override
   String get timeOfDose => 'Время дозы';

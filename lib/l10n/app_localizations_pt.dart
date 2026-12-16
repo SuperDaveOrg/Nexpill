@@ -62,6 +62,11 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String scheduleAtWithGap(String times, String duration) {
+    return 'Às $times, com pelo menos $duration de intervalo';
+  }
+
+  @override
   String scheduleAsNeeded(String duration) {
     return 'Quando necessário, com pelo menos $duration de intervalo';
   }
@@ -324,6 +329,11 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String cardNextDose(String when) {
     return 'Próxima dose $when';
+  }
+
+  @override
+  String cardMovedFrom(String time, String duration) {
+    return 'Mudada das $time para manter $duration desde a última dose';
   }
 
   @override
@@ -1155,6 +1165,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get fixedTimesHint => 'Todos os dias, pelo relógio deste telemóvel.';
+
+  @override
+  String get keepGapSinceLastDose =>
+      'Manter um intervalo mínimo desde a última dose';
+
+  @override
+  String get keepGapHint =>
+      'Ative apenas se quem receitou indicar um intervalo mínimo entre doses. Uma hora fixa passa para mais tarde se a dose anterior foi atrasada.';
 
   @override
   String get timeOfDose => 'Hora da dose';

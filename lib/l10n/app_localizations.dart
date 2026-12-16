@@ -156,6 +156,12 @@ abstract class AppLocalizations {
   /// **'At {times}'**
   String scheduleAt(String times);
 
+  /// Schedule of a set-times medication that keeps a minimum gap since the last dose: {times} is a list of clock times, {duration} the gap, e.g. 'At 09:00 and 13:00, at least 4 hours apart'. Same gap wording as scheduleAsNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'At {times}, at least {duration} apart'**
+  String scheduleAtWithGap(String times, String duration);
+
   /// Schedule of an as-needed medication: {duration} is the minimum gap between doses. Allowed when the gap has passed, never required.
   ///
   /// In en, this message translates to:
@@ -461,6 +467,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next dose {when}'**
   String cardNextDose(String when);
+
+  /// Card line under the next dose of a set-times medication when that set time was moved later because the last dose was late: {time} is the set time it was moved from, e.g. '13:00'; {duration} is the minimum gap, e.g. '4 hours'.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved from {time} to keep {duration} since the last dose'**
+  String cardMovedFrom(String time, String duration);
 
   /// Card detail line under 'Next dose…': how long until then.
   ///
@@ -1767,6 +1779,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Every day, on this phone\'s clock.'**
   String get fixedTimesHint;
+
+  /// Switch under the set times in the medication editor. When on, a duration field follows for the minimum gap since the last dose: a set time that comes round sooner moves later.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep at least this long since the last dose'**
+  String get keepGapSinceLastDose;
+
+  /// Hint under keepGapSinceLastDose. The option is a dosing choice, so it's only for when whoever prescribed the medication says so.
+  ///
+  /// In en, this message translates to:
+  /// **'Only turn this on if the prescriber says doses need a minimum gap. A set time moves later when the dose before it was late.'**
+  String get keepGapHint;
 
   /// Title of the time picker for a set time, or for a single dose.
   ///

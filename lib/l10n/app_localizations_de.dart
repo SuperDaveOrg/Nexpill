@@ -60,6 +60,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String scheduleAtWithGap(String times, String duration) {
+    return 'Um $times, mindestens $duration Abstand';
+  }
+
+  @override
   String scheduleAsNeeded(String duration) {
     return 'Bei Bedarf, mindestens $duration Abstand';
   }
@@ -316,6 +321,11 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String cardNextDose(String when) {
     return 'Nächste Dosis $when';
+  }
+
+  @override
+  String cardMovedFrom(String time, String duration) {
+    return 'Von $time verschoben, um $duration Abstand zur letzten Dosis zu halten';
   }
 
   @override
@@ -1151,6 +1161,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get fixedTimesHint => 'Jeden Tag, nach der Uhr dieses Telefons.';
+
+  @override
+  String get keepGapSinceLastDose =>
+      'Mindestabstand zur letzten Dosis einhalten';
+
+  @override
+  String get keepGapHint =>
+      'Nur einschalten, wenn die verschreibende Person einen Mindestabstand zwischen den Dosen vorgibt. Eine feste Uhrzeit verschiebt sich nach hinten, wenn die Dosis davor verspätet war.';
 
   @override
   String get timeOfDose => 'Uhrzeit der Dosis';

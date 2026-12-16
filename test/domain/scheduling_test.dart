@@ -758,4 +758,104 @@ void main() {
       expect(calculateSchedule(off, doses, now).reminderAt, isNull);
     });
   });
+
+  group('fixed times keeping a minimum gap', () {
+    // 09:00 and 13:00, at least 4 hours apart. Local times, so the slots
+    // read naturally in any zone.
+    const gap = FixedTimesSchedule([ClockTime(9, 0), ClockTime(13, 0)],
+        minimumGapMinutes: 240);
+    DoseEvent at(DateTime local,
+            {String id = 'dose-1', bool skipped = false, DateTime? countsFor}) =>
+        DoseEvent(
+            id: id,
+            medicationId: 'med-1',
+            givenAt: local.toUtc(),
+            skipped: skipped,
+            countsFor: countsFor?.toUtc());
+    DateTime t(int hour, [int minute = 0, int day = 28]) =>
+        DateTime(2026, 3, day, hour, minute);
+
+    test('a dose on time moves nothing', () {
+      final r = calculateSchedule(med(gap), [at(t(9))], t(10));
+      expect(r.nextEligibleAt, t(13));
+      expect(r.movedFrom, isNull);
+    });
+
+    test('a late dose moves the next set time to keep the gap', () {
+      final doses = [at(t(9, 40))];
+      final r = calculateSchedule(med(gap), doses, t(10));
+      expect(r.nextEligibleAt, t(13, 40));
+      expect(r.movedFrom, t(13));
+      expect(r.scheduledAt, t(13));
+
+      // Not due at 13:00, due at 13:40, and overdue from then.
+      final before = calculateSchedule(med(gap), doses, t(13, 20));
+      expect(before.eligibleNow, isFalse);
+      expect(before.overdueByMinutes, isNull);
+      expect(calculateSchedule(med(gap), doses, t(13, 40)).eligibleNow, isTrue);
+      expect(calculateSchedule(med(gap), doses, t(14)).overdueByMinutes, 20);
+    });
+
+    test('without a gap, the same late dose moves nothing', () {
+      const plain = FixedTimesSchedule([ClockTime(9, 0), ClockTime(13, 0)]);
+      final r = calculateSchedule(med(plain), [at(t(9, 40))], t(10));
+      expect(r.nextEligibleAt, t(13));
+      expect(r.movedFrom, isNull);
+    });
+
+    test('the reminder rings at the moved time', () {
+      final r = calculateSchedule(med(gap), [at(t(9, 40))], t(10));
+      expect(r.reminderAt, t(13, 40));
+    });
+
+    test('a dose given at the moved time counts for the set time', () {
+      final doses = [at(t(9, 40))];
+      expect(reminderDoseCountsFor(med(gap), doses, t(13, 40), t(13, 41)), t(13));
+      expect(movedSetTime(med(gap), doses, t(13, 41)), t(13));
+      expect(movedSetTime(med(gap), doses, t(12)), isNull);
+      final next = calculateSchedule(med(gap),
+          [...doses, at(t(13, 41), id: 'dose-2', countsFor: t(13))], t(14));
+      expect(next.nextEligibleAt, t(9, 0, 29));
+      expect(next.movedFrom, isNull);
+    });
+
+    test('a skip keeps no gap: skipping the moved dose moves on', () {
+      final r = calculateSchedule(med(gap),
+          [at(t(9, 40)), at(t(13), id: 'skip', skipped: true)], t(13, 5));
+      expect(r.nextEligibleAt, t(9, 0, 29));
+      expect(r.movedFrom, isNull);
+    });
+
+    test('a moved time gives way to the set time after it', () {
+      const three = FixedTimesSchedule(
+          [ClockTime(9, 0), ClockTime(13, 0), ClockTime(14, 0)],
+          minimumGapMinutes: 240);
+      final doses = [at(t(9, 40))];
+      expect(calculateSchedule(med(three), doses, t(13, 10)).nextEligibleAt,
+          t(13, 40));
+      final r = calculateSchedule(med(three), doses, t(14, 5));
+      expect(r.nextEligibleAt, t(14));
+      expect(r.movedFrom, isNull);
+    });
+
+    test('logging between two times asks halfway from the moved time', () {
+      const wide = FixedTimesSchedule(
+          [ClockTime(9, 0), ClockTime(13, 0), ClockTime(15, 0)],
+          minimumGapMinutes: 240);
+      // 10:20 + 4 h moves 13:00 to 14:20; halfway to 15:00 is 14:40.
+      final doses = [at(t(10, 20))];
+      expect(setTimesInDoubt(med(wide), doses, t(14, 20)), isNull);
+      expect(movedSetTime(med(wide), doses, t(14, 20)), t(13));
+      expect(setTimesInDoubt(med(wide), doses, t(14, 45)),
+          (late: t(13), early: t(15)));
+    });
+
+    test('is stored in the row and read back', () {
+      final back = Medication.fromRow(med(gap).toRow());
+      expect((back.schedule as FixedTimesSchedule).minimumGapMinutes, 240);
+      final plain = Medication.fromRow(
+          med(const FixedTimesSchedule([ClockTime(9, 0)])).toRow());
+      expect((plain.schedule as FixedTimesSchedule).minimumGapMinutes, isNull);
+    });
+  });
 }

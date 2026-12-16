@@ -19,8 +19,9 @@ import 'package:nexpill/models/refill.dart';
 /// Version 2 added `course`, version 3 skipped doses, version 4 the phone's
 /// owner, who may have no name, version 5 the single-dose schedule, version 6
 /// refills, version 7 the set time a dose counts for, version 8 the taper by
-/// number of doses. Files of every earlier version still restore.
-const backupFormatVersion = 8;
+/// number of doses, version 9 set times' minimum gap. Files of every earlier
+/// version still restore.
+const backupFormatVersion = 9;
 /// The suggested file name for a backup taken on [day].
 String backupFileName(DateTime day) => 'nexpill-backup-${isoDate(day)}.json';
 
@@ -78,9 +79,10 @@ Map<String, Object?> _encodeMedication(
           'type': 'interval',
           'everyMinutes': intervalMinutes,
         },
-      FixedTimesSchedule(:final times) => {
+      FixedTimesSchedule(:final times, :final minimumGapMinutes) => {
           'type': 'fixedTimes',
           'times': [for (final t in times) t.toString()],
+          'minimumGapMinutes': ?minimumGapMinutes,
         },
       PrnSchedule(:final minimumIntervalMinutes) => {
           'type': 'asNeeded',

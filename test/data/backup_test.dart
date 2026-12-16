@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexpill/data/backup.dart';
 import 'package:nexpill/data/sample_data.dart';
+import 'package:nexpill/domain/dates.dart';
 import 'package:nexpill/models/care_snapshot.dart';
 import 'package:nexpill/models/dose_event.dart';
 import 'package:nexpill/models/medication.dart';
@@ -100,6 +101,31 @@ void main() {
         ('sample-r1', 'sample-acet', 20.0, sample.refills.single.refilledAt));
   });
 
+  test("set times' minimum gap round-trips, and is left out when unset", () {
+    final gap = Medication(
+      id: 'gap',
+      patientId: sample.patients.first.id,
+      name: 'Gap',
+      defaultDoseText: '1 tablet',
+      schedule: const FixedTimesSchedule([ClockTime(9, 0), ClockTime(13, 0)],
+          minimumGapMinutes: 240),
+      reminders: const ReminderSettings(enabled: true),
+    );
+    final care = CareSnapshot(
+      patients: sample.patients,
+      medications: [...sample.medications, gap],
+      refills: sample.refills,
+      doses: sample.doses,
+    );
+    final text = encodeBackup(care, exportedAt: DateTime.utc(2026, 6, 10, 12));
+    expect('"minimumGapMinutes"'.allMatches(text), hasLength(1));
+    final back = decodeBackup(text).medications;
+    expect(
+        (back.firstWhere((m) => m.id == 'gap').schedule as FixedTimesSchedule)
+            .minimumGapMinutes,
+        240);
+  });
+
   test('which set time a dose was for survives, and is left out when unsaid', () {
     final first = sample.doses.first;
     final eight = DateTime.utc(2026, 6, 10, 8);
@@ -122,10 +148,11 @@ void main() {
     expect(back.countsFor, eight);
   });
 
-  test('writes version 8, and still restores versions 7, 6, 5, 4, 3 and 2', () {
+  test('writes version 9, and still restores versions 8, 7, 6, 5, 4, 3 and 2',
+      () {
     final json = sampleJson();
-    expect(json['nexpillBackup'], 8);
-    for (final version in [7, 6, 5, 4, 3, 2]) {
+    expect(json['nexpillBackup'], 9);
+    for (final version in [8, 7, 6, 5, 4, 3, 2]) {
       json['nexpillBackup'] = version;
       final back = decodeBackup(jsonEncode(json));
       expect(back.medications.length, sample.medications.length);
@@ -226,7 +253,7 @@ void main() {
               (e) => e.message, 'message', contains('isn\'t a Nexpill backup'))));
     });
 
-    test('a newer format', () => refuses((j) => j['nexpillBackup'] = 9, 'newer version'));
+    test('a newer format', () => refuses((j) => j['nexpillBackup'] = backupFormatVersion + 1, 'newer version'));
 
     test('a refill that adds nothing', () => refuses(
         (j) => firstMed(j)['refills'] = [

@@ -101,6 +101,7 @@ class Medication {
         'interval_minutes': switch (schedule) {
           IntervalSchedule(:final intervalMinutes) => intervalMinutes,
           PrnSchedule(:final minimumIntervalMinutes) => minimumIntervalMinutes,
+          FixedTimesSchedule(:final minimumGapMinutes) => minimumGapMinutes,
           _ => null,
         },
         'times_of_day': switch (schedule) {
@@ -159,7 +160,7 @@ class Medication {
         FixedTimesSchedule.name => FixedTimesSchedule([
             for (final t in (row['times_of_day'] as String).split(','))
               if (t.isNotEmpty) ClockTime.tryParse(t)!,
-          ]),
+          ], minimumGapMinutes: minutes),
         TaperSchedule.name => TaperSchedule(taperRules),
         DoseTaperSchedule.name => DoseTaperSchedule(
             [
@@ -280,8 +281,14 @@ class IntervalSchedule extends MedicationSchedule {
 
 /// At the same times on the clock every day.
 class FixedTimesSchedule extends MedicationSchedule {
-  const FixedTimesSchedule(this.times);
+  const FixedTimesSchedule(this.times, {this.minimumGapMinutes});
   final List<ClockTime> times;
+
+  /// If set, a dose is never due sooner than this many minutes after the
+  /// last one given: a set time after a late dose moves later to keep the
+  /// gap. Null, the default, keeps every time where it is. Stored in the
+  /// row's `interval_minutes`, which set times otherwise leave empty.
+  final int? minimumGapMinutes;
 
   static const name = 'fixed_times';
   @override
